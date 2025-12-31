@@ -1,0 +1,32 @@
+import nodemailer from "nodemailer";
+import "dotenv/config";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+import handlebars from "handlebars";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+export const verifyEmail = async(tokens, email)=>{
+    const emailTemplate = fs.readFileSync(path.join(__dirname, "template.hbs"), "utf-8");
+    const template = handlebars.compile(emailTemplate);
+    const htmlToSend = template({token : encodeURIComponent(tokens)});
+    const transporter = nodemailer.createTransport({
+        service : "gmail",
+        auth : {
+            user : process.env.MAIL_USER,
+            pass : process.env.MAIL_PASS
+        }
+    })
+    const mailConfiguration = {
+        from : process.env.MAIL_USER,
+        to : email,
+        subject : "Email Verification",
+        html : htmlToSend
+    }
+    transporter.sendMail(mailConfiguration, function(error, info){
+        if(error) throw new Error(error)
+        console.log("Email sent successfully");
+        console.log(info);
+    })
+}
